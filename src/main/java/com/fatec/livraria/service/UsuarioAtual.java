@@ -47,10 +47,25 @@ public class UsuarioAtual {
         return "usuario-teste (" + perfil + ")";
     }
 
-    public Long getClienteId() {
-        // Lacuna: sem autenticação, o contexto comercial continua
-        // sendo o cliente de demonstração 1.
-        // A simulação troca somente o perfil da sessão.
-        return 1L;
+    // Sem autenticação, o contexto comercial da sessão começa no cliente de
+    // demonstração 1 e só muda por ação explícita: o cadastro recém-concluído
+    // ou o seletor da barra superior. Esta classe guarda estado de sessão; a
+    // validação de quem pode ser assumido fica no ClienteService, que tem o
+    // repositório. Antes disto o valor era fixo em 1 e toda compra, troca,
+    // cupom e conversa de qualquer visitante caía na conta do cliente 1.
+    private Long clienteId = 1L;
+
+    public synchronized Long getClienteId() {
+        return clienteId;
+    }
+
+    public synchronized void definirCliente(Long clienteId) {
+        if (clienteId == null) {
+            throw new ValidacaoException(
+                List.of("Informe o cliente da sessão.")
+            );
+        }
+
+        this.clienteId = clienteId;
     }
 }

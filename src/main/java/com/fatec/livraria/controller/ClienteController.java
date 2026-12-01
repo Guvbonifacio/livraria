@@ -45,6 +45,11 @@ public class ClienteController {
                                 Model model) {
         try {
             Long id = service.cadastrar(cliente, confirmacaoSenha);
+
+            // Depois do commit, não dentro dele: se a transação do cadastro
+            // falhasse, a sessão apontaria para um cliente inexistente.
+            service.assumirSessao(id);
+
             return "redirect:/clientes/" + id;
         } catch (ValidacaoException e) {
             model.addAttribute("erros", e.getErros());

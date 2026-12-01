@@ -100,6 +100,18 @@ public class ClienteRepository {
         return jdbc.query("SELECT * FROM cliente ORDER BY nome", this::mapearCliente);
     }
 
+    /** Clientes que podem ser assumidos como contexto comercial da sessão. */
+    public List<Cliente> listarOperaveis() {
+        return jdbc.query("""
+            SELECT *
+            FROM cliente
+            WHERE ativo = 1
+              AND perfil = 'CLIENTE'
+            ORDER BY nome
+            """,
+            this::mapearCliente);
+    }
+
     @Transactional
     public Long salvarEndereco(Long clienteId, Endereco e) {
         jdbc.update("""

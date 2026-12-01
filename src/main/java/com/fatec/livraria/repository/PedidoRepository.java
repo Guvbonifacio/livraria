@@ -193,6 +193,39 @@ public PedidoRepository(
         );
     }
 
+    /**
+     * Cupom de troca emitido pelo administrador, sem pedido de origem.
+     * O pedido_origem_id vai NULL de propósito: não existe compra anterior
+     * que tenha gerado este cupom, ao contrário do excedente da RN0036 e do
+     * cupom emitido no recebimento da troca (RF0045).
+     */
+    public Long salvarCupomTrocaAdministrativo(
+            String codigo,
+            Long clienteId,
+            BigDecimal valor,
+            LocalDate validade) {
+
+        jdbc.update("""
+            INSERT INTO cupom (
+                codigo,
+                tipo,
+                cliente_id,
+                pedido_origem_id,
+                valor_centavos,
+                validade,
+                ativo
+            )
+            VALUES (?, 'TROCA', ?, NULL, ?, ?, 1)
+            """,
+            codigo,
+            clienteId,
+            centavos(valor),
+            validade.toString()
+        );
+
+        return ultimoId();
+    }
+
     public Long salvarExcedente(
             String codigo,
             Long clienteId,

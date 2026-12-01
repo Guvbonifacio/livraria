@@ -161,6 +161,49 @@
       </div>
     </div>
 
+    <!-- Emissão de cupom de troca (RF0045 tem origem na troca; esta é a
+         emissão administrativa, para cliente que ainda não comprou). -->
+    <h2 class="h4 mb-3">Emitir Cupom de Troca</h2>
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+
+        <div th:if="${sucessoCupom != null}" class="alert alert-success" data-cy="sucesso-cupom"
+             th:text="${sucessoCupom}"></div>
+
+        <div th:if="${errosCupom != null}" class="alert alert-danger" data-cy="erros-cupom">
+          <div th:each="erro : ${errosCupom}" th:text="${erro}"></div>
+        </div>
+
+        <form th:if="${cliente.ativo}"
+              th:action="@{/admin/clientes/{id}/cupom-troca(id=${cliente.id})}"
+              method="POST" class="row g-2 align-items-end">
+
+          <div class="col-auto">
+            <label for="valorCupom" class="form-label">Valor (R$)</label>
+            <input type="text" id="valorCupom" name="valor" class="form-control"
+                   placeholder="50,00" data-cy="valor-cupom" required>
+          </div>
+
+          <div class="col-auto">
+            <button type="submit" class="btn btn-primary" data-cy="emitir-cupom">
+              Emitir cupom
+            </button>
+          </div>
+
+          <div class="col-12">
+            <small class="text-muted">
+              O cupom é do tipo TROCA, fica vinculado a este cliente e sem pedido
+              de origem. A validade segue o parâmetro do sistema.
+            </small>
+          </div>
+        </form>
+
+        <p th:unless="${cliente.ativo}" class="text-muted mb-0">
+          Cliente inativo não pode receber cupom.
+        </p>
+      </div>
+    </div>
+
   </main>
 
   <footer th:replace="~{fragmentos/layout :: rodape}"></footer>

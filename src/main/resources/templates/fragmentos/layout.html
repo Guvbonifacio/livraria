@@ -24,7 +24,8 @@
                 <a class="nav-link d-inline text-white me-3" th:href="@{/carrinho}">Carrinho</a>
                 <a class="nav-link d-inline text-white me-3" th:href="@{/pedidos}">Meus Pedidos</a>
                 <a class="nav-link d-inline text-white me-3" th:href="@{/cupons}">Meus Cupons</a>
-                <a class="nav-link d-inline text-white me-3" th:href="@{/clientes/1}">Meu Cadastro</a>
+                <a class="nav-link d-inline text-white me-3"
+                   th:href="@{/clientes/{id}(id=${clienteSessaoId})}">Meu Cadastro</a>
                 <a class="nav-link d-inline text-warning me-3"
                     th:href="@{/admin}"
                     th:if="${perfilAtual == 'ADMIN'}">
@@ -61,6 +62,35 @@
         Aplicar
     </button>
 </form>
+
+                <!-- Contexto comercial da sessão. Substitui o login dispensado
+                     pelo cliente e deixa na tela quem está operando. -->
+                <form th:action="@{/sessao/cliente}"
+                      method="post"
+                      class="d-inline-flex gap-2 align-items-center ms-3">
+
+                    <label for="clienteSessao"
+                           class="text-white-50 small">
+                        Cliente
+                    </label>
+
+                    <select id="clienteSessao"
+                            name="clienteId"
+                            class="form-select form-select-sm"
+                            data-cy="cliente-sessao">
+
+                        <option th:each="c : ${clientesDaSessao}"
+                                th:value="${c.id}"
+                                th:text="|#${c.id} ${c.nome}|"
+                                th:selected="${c.id == clienteSessaoId}"></option>
+                    </select>
+
+                    <button type="submit"
+                            class="btn btn-outline-light btn-sm"
+                            data-cy="aplicar-cliente">
+                        Aplicar
+                    </button>
+                </form>
             </div>
         </div>
     </nav>

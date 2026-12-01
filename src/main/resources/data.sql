@@ -1192,3 +1192,219 @@ DROP TABLE demo_chat_mensagens;
 
 -- Modelo, coeficientes e vieses ficam vazios
 -- até a execução de um treinamento real.
+-- =====================================================================
+-- MASSA DE ANÁLISE DE VENDAS — RF0055 a RF0058, RN0071 a RN0074
+--
+-- O roteiro da entrega final pede a consulta do gráfico gerencial de
+-- 10/11/2025 a 15/03/2026. A carga anterior só tinha vendas em outubro e
+-- novembro de 2026, então o gráfico desse período saía vazio. Esta seção
+-- distribui vendas pelos cinco meses tocados pelo intervalo.
+--
+-- Decisões registradas:
+--  * Somente os clientes 1 e 3. O data.sql roda ANTES do data-treino.sql,
+--    então os clientes sintéticos 1001 a 1018 ainda não existem aqui — e
+--    sem endereço o INSERT viola o NOT NULL de endereco_entrega_json.
+--  * Só livros de categoria única. Duna e 1984 pertencem a duas categorias
+--    (RN0012) e a consulta do gráfico faz JOIN em livro_categoria, de modo
+--    que o mesmo item somaria nas duas séries. Ficam de fora para que cada
+--    ponto do gráfico possa ser conferido à mão.
+--  * Autoajuda não tem venda em dezembro de 2025, de propósito: é a
+--    demonstração viva da RN0073 (R$ 0,00 com a linha contínua).
+--  * Um pedido REPROVADA em janeiro de 2026 que NÃO deve aparecer no
+--    gráfico: é a demonstração da RN0074. Sem ele, Autoajuda em janeiro
+--    somaria R$ 356,30 em vez de R$ 116,70.
+--  * Os três status elegíveis aparecem na massa (APROVADA, EM TRANSPORTE
+--    e ENTREGUE), para que a RN0074 seja verificável pela inclusão também.
+--  * O frete fica fora da soma do gráfico porque a consulta soma
+--    item_pedido, não o total do pedido. A massa tem frete justamente para
+--    que isso possa ser mostrado na explicação do código.
+--  * Inserção aditiva, guardada por NOT EXISTS: o data.sql roda a cada
+--    inicialização e não deve duplicar nada.
+--
+-- Totais esperados no gráfico (produtos, sem frete):
+--                      11/2025  12/2025  01/2026  02/2026  03/2026
+--  Fantasia             104,90    99,90   134,70   139,80    30,00
+--  Ficção Científica      54,90    99,80   104,80    49,90   109,80
+--  Literatura Clássica    74,90    72,80    90,00    97,70    69,80
+--  Autoajuda              44,90     0,00   116,70    89,80    96,80
+-- =====================================================================
+
+CREATE TEMP TABLE demo_analise_vendas (
+    cliente_id  INTEGER NOT NULL,
+    isbn        TEXT    NOT NULL,
+    quantidade  INTEGER NOT NULL,
+    data_pedido TEXT    NOT NULL,
+    status      TEXT    NOT NULL
+);
+
+INSERT INTO demo_analise_vendas VALUES
+    -- Novembro/2025 (o intervalo começa no dia 10)
+    (1, '9788595084742', 2, '2025-11-12T10:00:00', 'ENTREGUE'),
+    (1, '9788532530783', 1, '2025-11-12T10:00:00', 'ENTREGUE'),
+    (3, '9788576572000', 1, '2025-11-12T11:00:00', 'ENTREGUE'),
+    (1, '9788539004119', 1, '2025-11-20T10:00:00', 'ENTREGUE'),
+    (3, '9788535914849', 1, '2025-11-20T11:00:00', 'ENTREGUE'),
+    (3, '9788508133031', 1, '2025-11-20T11:00:00', 'ENTREGUE'),
+
+    -- Dezembro/2025 — sem Autoajuda (RN0073)
+    (1, '9788533613379', 1, '2025-12-05T10:00:00', 'ENTREGUE'),
+    (1, '9788595084742', 1, '2025-12-05T10:00:00', 'ENTREGUE'),
+    (3, '9788576573111', 2, '2025-12-10T11:00:00', 'ENTREGUE'),
+    (3, '9788535910666', 1, '2025-12-18T11:00:00', 'ENTREGUE'),
+    (3, '9788544001820', 1, '2025-12-18T11:00:00', 'ENTREGUE'),
+
+    -- Janeiro/2026
+    (1, '9788532530783', 3, '2026-01-08T10:00:00', 'ENTREGUE'),
+    (3, '9788576572000', 1, '2026-01-15T11:00:00', 'ENTREGUE'),
+    (3, '9788576573111', 1, '2026-01-15T11:00:00', 'ENTREGUE'),
+    (1, '9788535914849', 2, '2026-01-20T10:00:00', 'APROVADA'),
+    (3, '9788547000240', 2, '2026-01-22T11:00:00', 'ENTREGUE'),
+    (3, '9788581637461', 1, '2026-01-22T11:00:00', 'ENTREGUE'),
+
+    -- RN0074: reprovada, fora do gráfico
+    (1, '9788568905067', 4, '2026-01-25T10:00:00', 'REPROVADA'),
+
+    -- Fevereiro/2026
+    (1, '9788533613379', 2, '2026-02-05T10:00:00', 'EM TRANSPORTE'),
+    (3, '9788576573111', 1, '2026-02-12T11:00:00', 'ENTREGUE'),
+    (3, '9788508133031', 2, '2026-02-18T11:00:00', 'ENTREGUE'),
+    (3, '9788544001820', 1, '2026-02-18T11:00:00', 'ENTREGUE'),
+    (1, '9788539004119', 2, '2026-02-25T10:00:00', 'ENTREGUE'),
+
+    -- Março/2026 (o intervalo termina no dia 15)
+    (1, '9788595084742', 1, '2026-03-05T10:00:00', 'APROVADA'),
+    (3, '9788576572000', 2, '2026-03-10T11:00:00', 'EM TRANSPORTE'),
+    (3, '9788535910666', 2, '2026-03-12T11:00:00', 'ENTREGUE'),
+    (1, '9788568905067', 1, '2026-03-12T10:00:00', 'APROVADA'),
+    (1, '9788581637461', 1, '2026-03-12T10:00:00', 'APROVADA');
+
+INSERT INTO pedido (
+    cliente_id, data_pedido, status, endereco_entrega_json,
+    subtotal_centavos, frete_centavos,
+    desconto_centavos, total_centavos
+)
+SELECT
+    d.cliente_id,
+    d.data_pedido,
+    d.status,
+
+    (
+        SELECT json_object(
+            'id', e.id,
+            'nomeCurto', e.nome_curto,
+            'tipo', e.tipo,
+            'tipoResidencia', e.tipo_residencia,
+            'tipoLogradouro', e.tipo_logradouro,
+            'logradouro', e.logradouro,
+            'numero', e.numero,
+            'bairro', e.bairro,
+            'cep', e.cep,
+            'cidade', e.cidade,
+            'estado', e.estado,
+            'pais', e.pais,
+            'observacoes', e.observacoes
+        )
+        FROM endereco e
+        WHERE e.cliente_id = d.cliente_id
+        ORDER BY e.id
+        LIMIT 1
+    ),
+
+    SUM(l.preco_centavos * d.quantidade),
+    1500,
+    0,
+    SUM(l.preco_centavos * d.quantidade) + 1500
+
+FROM demo_analise_vendas d
+JOIN livro l ON l.isbn = d.isbn
+
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM pedido p
+    WHERE p.cliente_id = d.cliente_id
+      AND p.data_pedido = d.data_pedido
+)
+
+GROUP BY d.cliente_id, d.data_pedido, d.status;
+
+INSERT INTO item_pedido (
+    pedido_id, livro_id, titulo,
+    quantidade, preco_unitario_centavos
+)
+SELECT
+    p.id, l.id, l.titulo, d.quantidade, l.preco_centavos
+FROM demo_analise_vendas d
+JOIN livro l ON l.isbn = d.isbn
+JOIN pedido p ON p.cliente_id = d.cliente_id
+             AND p.data_pedido = d.data_pedido
+ON CONFLICT (pedido_id, livro_id) DO NOTHING;
+
+-- Pagamento em cartao: aprovado, exceto no pedido reprovado da RN0074.
+INSERT INTO pagamento (
+    pedido_id, forma, valor_centavos, status,
+    cartao_id, numero_mascarado, bandeira
+)
+SELECT
+    p.id,
+    'CARTAO',
+    p.total_centavos,
+    CASE WHEN p.status = 'REPROVADA' THEN 'RECUSADO' ELSE 'APROVADO' END,
+    cc.id,
+    cc.numero_mascarado,
+    cc.bandeira
+
+FROM pedido p
+
+JOIN cartao_credito cc ON cc.id = (
+    SELECT id
+    FROM cartao_credito
+    WHERE cliente_id = p.cliente_id
+    ORDER BY preferencial DESC, id
+    LIMIT 1
+)
+
+WHERE EXISTS (
+    SELECT 1
+    FROM demo_analise_vendas d
+    WHERE d.cliente_id = p.cliente_id
+      AND d.data_pedido = p.data_pedido
+)
+AND NOT EXISTS (
+    SELECT 1
+    FROM pagamento pg
+    WHERE pg.pedido_id = p.id
+);
+
+-- RNF0012: eventos historicos da carga, identificados como demonstracao.
+INSERT INTO log_transacao (
+    data_hora, usuario, operacao,
+    tabela, registro_id, dados
+)
+SELECT
+    p.data_pedido,
+    'carga-analise-vendas',
+    'INSERT',
+    'pedido',
+    p.id,
+    json_object(
+        'status', p.status,
+        'origem', 'massa-analise'
+    )
+
+FROM pedido p
+
+WHERE EXISTS (
+    SELECT 1
+    FROM demo_analise_vendas d
+    WHERE d.cliente_id = p.cliente_id
+      AND d.data_pedido = p.data_pedido
+)
+AND NOT EXISTS (
+    SELECT 1
+    FROM log_transacao lt
+    WHERE lt.tabela = 'pedido'
+      AND lt.registro_id = p.id
+      AND lt.usuario = 'carga-analise-vendas'
+);
+
+DROP TABLE demo_analise_vendas;

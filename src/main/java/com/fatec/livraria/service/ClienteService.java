@@ -43,6 +43,42 @@ public class ClienteService {
         this.bandeiraRepository = bandeiraRepository;
     }
 
+    /**
+     * Troca o cliente que a sessão representa. Substitui o login que o cliente
+     * dispensou: sem isto o contexto comercial ficaria preso no cliente 1 e a
+     * compra de um cliente recém-cadastrado seria gravada na conta errada.
+     * A regra de quem pode ser assumido é de negócio, por isso mora aqui.
+     */
+    public void assumirSessao(Long clienteId) {
+        List<String> erros = new ArrayList<>();
+
+        if (clienteId == null) {
+            erros.add("Informe o cliente da sessão.");
+            rejeitarErros(erros);
+        }
+
+        Cliente cliente = repository.buscarPorId(clienteId);
+
+        if (cliente == null) {
+            erros.add("Cliente não encontrado.");
+        } else if (!cliente.isAtivo()) {
+            erros.add("Cliente inativo não pode operar a loja.");
+        }
+
+        rejeitarErros(erros);
+
+        usuarioAtual.definirCliente(clienteId);
+    }
+
+    /** Clientes oferecidos no seletor da barra superior. */
+    public List<Cliente> listarOperaveis() {
+        return repository.listarOperaveis();
+    }
+
+    public Long clienteDaSessao() {
+        return usuarioAtual.getClienteId();
+    }
+
     @Transactional
     public Long cadastrar(Cliente cliente, String confirmacaoSenha) {
         if (cliente.getCpf() != null) {

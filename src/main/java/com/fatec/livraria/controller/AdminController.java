@@ -6,6 +6,7 @@ import com.fatec.livraria.service.AdministracaoService;
 import com.fatec.livraria.service.AutorizacaoTrocaService;
 import com.fatec.livraria.service.ClienteService;
 import com.fatec.livraria.service.ConclusaoTrocaService;
+import com.fatec.livraria.service.EmissaoCupomService;
 import com.fatec.livraria.service.EntregaPedidoService;
 import com.fatec.livraria.service.ProcessamentoPedidoService;
 import com.fatec.livraria.service.ValidacaoException;
@@ -42,6 +43,7 @@ public class AdminController {
     private final AutorizacaoTrocaService autorizacaoTroca;
     private final ConclusaoTrocaService conclusaoTroca;
     private final AnaliseVendasService analiseVendas;
+    private final EmissaoCupomService emissaoCupom;
 
     public AdminController(
             ClienteService clienteService,
@@ -50,7 +52,10 @@ public class AdminController {
             EntregaPedidoService entrega,
             AutorizacaoTrocaService autorizacaoTroca,
             ConclusaoTrocaService conclusaoTroca,
-            AnaliseVendasService analiseVendas) {
+            AnaliseVendasService analiseVendas,
+            EmissaoCupomService emissaoCupom) {
+
+        this.emissaoCupom = emissaoCupom;
 
         this.clienteService = clienteService;
         this.administracao = administracao;
@@ -104,6 +109,42 @@ public class AdminController {
         );
 
         return "admin-cliente-detalhe";
+    }
+
+    // Emissão administrativa de cupom de troca.
+    // O PDF da entrega final exige um cupom de troca já disponível para um
+    // cliente recém-cadastrado, que ainda não tem compra nem troca de origem.
+    @PostMapping("/clientes/{id}/cupom-troca")
+    public String emitirCupomDeTroca(
+            @PathVariable Long id,
+            @RequestParam String valor,
+            RedirectAttributes redirect) {
+
+        try {
+            emissaoCupom.emitirCupomDeTroca(id, valor);
+
+            redirect.addFlashAttribute(
+                "sucessoCupom",
+                "Cupom de troca emitido para o cliente."
+            );
+
+        } catch (AcessoAdministrativoException e) {
+            throw e;
+
+        } catch (ValidacaoException e) {
+            redirect.addFlashAttribute("errosCupom", e.getErros());
+
+        } catch (DataAccessException e) {
+            redirect.addFlashAttribute(
+                "errosCupom",
+                List.of(
+                    "Não foi possível emitir o cupom. "
+                    + "Nenhuma alteração foi confirmada."
+                )
+            );
+        }
+
+        return "redirect:/admin/clientes/" + id;
     }
 
     // Inativação de cliente
