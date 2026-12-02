@@ -2,6 +2,31 @@
 
 Fontes dos diagramas referenciados no Documento de Visão de Projeto.
 
+> ## Atualização de 01/12/2026 — o que mudou desde a entrega de 05/09
+>
+> A entrega final exige o DVP **atualizado com o que foi de fato construído**.
+> Estas são as divergências corrigidas nos diagramas. Ao atualizar o documento em
+> Word, regere as figuras 1, 2 e 9, que são as que mudaram.
+>
+> **Figura 1 — arquitetura.** O framework é **Spring Boot 4.1**, não 3.
+>
+> **Figura 2 — casos de uso.** Retirado o **UC10 "Cancelar pedido"**: o
+> cancelamento nunca foi implementado e o status `CANCELADO` **não existe no DRS**.
+> O **UC19** deixou de ser "Manter catálogo e estoque" — que também não foi
+> implementado — e passou a ser **"Treinar modelo de recomendação"**, que existe e é
+> exercitado na apresentação.
+>
+> **Figura 9 — modelo físico.** Era o diagrama mais defasado: tinha **duas tabelas
+> que não existem** (`FORNECEDOR`, que virou coluna de `item_estoque`, e
+> `HISTORICO_STATUS`, nunca criada) e **faltavam onze das 26 reais** — `bandeira`,
+> `reserva_estoque`, `notificacao`, `preferencia_cliente`, `conversa`,
+> `mensagem_chat`, `recomendacao_mensagem`, `feedback_resposta`,
+> `modelo_recomendacao`, `coeficiente_modelo` e `vies_categoria`. Todas foram
+> acrescentadas com seus campos e relacionamentos.
+>
+> **Não mudaram:** as figuras 3 a 8. A arquitetura em três camadas, o modelo de
+> domínio e o fluxo de cadastro de cliente continuam como projetados.
+
 **Como gerar as imagens:** abra <https://mermaid.live>, cole o conteúdo de um bloco
 (sem as crases), e use **Actions → PNG** ou **SVG**. Depois insira a imagem no DVP no
 lugar da marcação `«INSERIR AQUI A FIGURA N — ...»`, apagando a marcação.
@@ -22,7 +47,7 @@ Prefira **SVG** quando o Word aceitar: a imagem não perde qualidade ao ser ampl
 flowchart TB
     subgraph EST["Estação de trabalho"]
         NAV["Navegador<br/>HTML · CSS · Bootstrap 5"]
-        subgraph APP["Aplicação Spring Boot 3 · Java 21"]
+        subgraph APP["Aplicação Spring Boot 4.1 · Java 21"]
             direction TB
             APRES["<b>Camada de Apresentação</b><br/>Templates Thymeleaf<br/>pacote controller"]
             NEG["<b>Camada de Negócio</b><br/>pacote service · pacote model"]
@@ -60,7 +85,6 @@ flowchart LR
         UC07["Aplicar cupom"]
         UC08["Consultar pedidos"]
         UC09["Confirmar recebimento"]
-        UC10["Cancelar pedido"]
         UC11["Solicitar troca"]
         UC12["Informar despacho do item"]
         UC13["Consultar cupons"]
@@ -69,7 +93,7 @@ flowchart LR
         UC16["Alterar status do pedido"]
         UC17["Processar troca"]
         UC18["Analisar histórico de vendas"]
-        UC19["Manter catálogo e estoque"]
+        UC19["Treinar modelo de recomendação"]
     end
 
     CLI --- UC01
@@ -78,7 +102,6 @@ flowchart LR
     CLI --- UC04
     CLI --- UC08
     CLI --- UC09
-    CLI --- UC10
     CLI --- UC11
     CLI --- UC12
     CLI --- UC13
@@ -349,11 +372,6 @@ erDiagram
         INTEGER livro_id PK_FK
         INTEGER categoria_id PK_FK
     }
-    FORNECEDOR {
-        INTEGER id PK
-        TEXT nome
-        TEXT cnpj UK
-    }
     ITEM_ESTOQUE {
         INTEGER id PK
         INTEGER livro_id FK
@@ -377,12 +395,6 @@ erDiagram
         INTEGER livro_id FK
         INTEGER quantidade
         REAL valor_unitario
-    }
-    HISTORICO_STATUS {
-        INTEGER id PK
-        INTEGER pedido_id FK
-        TEXT status
-        TEXT data_alteracao
     }
     PAGAMENTO {
         INTEGER id PK
@@ -423,8 +435,99 @@ erDiagram
         TEXT tabela_afetada
         TEXT dados_alterados
     }
+    BANDEIRA {
+        TEXT nome PK
+    }
+    RESERVA_ESTOQUE {
+        INTEGER id PK
+        INTEGER livro_id FK
+        INTEGER cliente_id FK
+        INTEGER quantidade
+        TEXT sessao_id
+        TEXT expira_em
+        INTEGER aviso_enviado
+        INTEGER expirado
+    }
+    NOTIFICACAO {
+        INTEGER id PK
+        INTEGER cliente_id FK
+        TEXT mensagem
+        TEXT data_hora
+        INTEGER lida
+    }
+    PREFERENCIA_CLIENTE {
+        INTEGER id PK
+        INTEGER cliente_id FK
+        INTEGER categoria_id FK
+        REAL peso_declarado
+        TEXT vigente_de
+    }
+    CONVERSA {
+        INTEGER id PK
+        INTEGER cliente_id FK
+        TEXT iniciada_em
+    }
+    MENSAGEM_CHAT {
+        INTEGER id PK
+        INTEGER conversa_id FK
+        TEXT papel
+        TEXT texto
+        TEXT tipo
+        TEXT conteudo_json
+        TEXT provedor
+        TEXT criada_em
+    }
+    RECOMENDACAO_MENSAGEM {
+        INTEGER mensagem_chat_id FK
+        INTEGER livro_id FK
+    }
+    FEEDBACK_RESPOSTA {
+        INTEGER id PK
+        INTEGER mensagem_chat_id FK
+        INTEGER util
+        TEXT criada_em
+    }
+    MODELO_RECOMENDACAO {
+        INTEGER id PK
+        TEXT versao
+        TEXT treinado_em
+        TEXT data_corte
+        TEXT fim_observacao
+        TEXT fim_validacao
+        INTEGER amostras
+        REAL perda_inicial
+        REAL perda_final
+        REAL metrica_validacao
+        REAL intercepto
+    }
+    COEFICIENTE_MODELO {
+        INTEGER modelo_id FK
+        TEXT feature
+        REAL coeficiente
+        REAL media
+        REAL desvio
+    }
+    VIES_CATEGORIA {
+        INTEGER modelo_id FK
+        INTEGER categoria_id FK
+        REAL vies
+    }
 
     CLIENTE ||--o{ ENDERECO : ""
+    CLIENTE ||--o{ RESERVA_ESTOQUE : ""
+    CLIENTE ||--o{ NOTIFICACAO : ""
+    CLIENTE ||--o{ PREFERENCIA_CLIENTE : ""
+    CLIENTE ||--o{ CONVERSA : ""
+    BANDEIRA ||--o{ CARTAO_CREDITO : ""
+    LIVRO ||--o{ RESERVA_ESTOQUE : ""
+    CATEGORIA ||--o{ PREFERENCIA_CLIENTE : ""
+    CONVERSA ||--o{ MENSAGEM_CHAT : ""
+    MENSAGEM_CHAT ||--o{ RECOMENDACAO_MENSAGEM : ""
+    MENSAGEM_CHAT ||--o| FEEDBACK_RESPOSTA : ""
+    LIVRO ||--o{ RECOMENDACAO_MENSAGEM : ""
+    MODELO_RECOMENDACAO ||--o{ COEFICIENTE_MODELO : ""
+    MODELO_RECOMENDACAO ||--o{ VIES_CATEGORIA : ""
+    CATEGORIA ||--o{ VIES_CATEGORIA : ""
     CLIENTE ||--o{ CARTAO_CREDITO : ""
     CLIENTE ||--o{ PEDIDO : ""
     CLIENTE ||--o{ CUPOM : ""

@@ -5,7 +5,8 @@ E-commerce de livros desenvolvido na disciplina de Laboratório de Engenharia de
 
 Gustavo Vinícius Bonifácio — RA 1840482423023 · Prof. Rodrigo Rocha Silva
 
-**Stack:** Java 21 · Spring Boot 4 · Thymeleaf · Bootstrap 5 · SQLite (JdbcTemplate) · Cypress
+**Stack:** Java 21 · Spring Boot 4.1.0 · Thymeleaf · Bootstrap 5 (local, sem CDN) ·
+SQLite 3.50.3 via JdbcTemplate, sem ORM · Cypress · Maven Wrapper
 
 ---
 
@@ -29,6 +30,50 @@ npm install
 ```
 
 O `npm install` baixa o Cypress (~200 MB) — leva alguns minutos.
+
+## Configurar a IA do chatbot
+
+O chatbot funciona com **três provedores possíveis**, escolhidos por
+`livraria.ia.principal` em `src/main/resources/application.properties`:
+
+| Valor | Provedor | Precisa de |
+|---|---|---|
+| `claude` | Anthropic `claude-opus-5-5` | variável de ambiente `ANTHROPIC_API_KEY` e internet |
+| `ollama` | Ollama local `qwen2.5:7b` | Ollama instalado, sem internet e sem custo |
+| `falso` | Dublê determinístico | nada — é o usado pelos testes |
+
+### Chave da API
+
+A chave **nunca entra em arquivo do projeto**. O cliente Java a lê do ambiente do
+processo (`AnthropicOkHttpClient.fromEnv()`). Veja `.env.example` para os nomes das
+variáveis.
+
+No Windows, defina a variável de usuário e **abra um terminal novo** — processos já
+em execução não herdam variáveis criadas depois:
+
+```powershell
+setx ANTHROPIC_API_KEY "sua-chave-aqui"
+```
+
+Conferir sem exibir o valor:
+
+```powershell
+"$($env:ANTHROPIC_API_KEY.Length) caracteres, começa com $($env:ANTHROPIC_API_KEY.Substring(0,7))"
+```
+
+Sem a chave, a aplicação sobe normalmente: só o chat responde com erro explicado.
+
+### Reserva local com Ollama
+
+Para rodar o chatbot **sem internet e sem custo**, instale o
+[Ollama](https://ollama.com), baixe o modelo e troque o provedor:
+
+```powershell
+ollama pull qwen2.5:7b
+```
+
+Depois ajuste `livraria.ia.principal=ollama`. O endereço padrão
+(`http://localhost:11434`) e o tempo limite ficam no mesmo arquivo.
 
 ## Os dois ambientes
 
@@ -105,36 +150,25 @@ Para recomeçar do zero, apague o `e2e.db` antes de subir a aplicação.
 > está apontando para outro endereço — provavelmente por uma flag `--config baseUrl=...`
 > na linha de comando. Rode sem ela.
 
-### Testes de cadastro de cliente — `cypress/e2e/`
+### Quais cenários existem
 
-| Arquivo | Requisito |
-|---|---|
-| `rf0021-cadastrar-cliente.cy.js` | RF0021 — Cadastrar cliente |
-| `rf0022-alterar-cliente.cy.js` | RF0022 — Alterar cliente |
-| `rf0023-inativar-cliente.cy.js` | RF0023 — Inativar cadastro |
-| `rf0024-consultar-cliente.cy.js` | RF0024 — Consulta com filtro |
-| `rf0027-cartao-preferencial.cy.js` | RF0027 — Cartões e preferencial |
-| `rf0028-alterar-senha.cy.js` | RF0028 — Alterar apenas a senha |
-| `rnf0012-log-transacao.cy.js` | RNF0012 — Log de transação |
-| `rnf0031-senha-forte.cy.js` | RNF0031 — Senha forte |
-| `rnf0032-confirmacao-senha.cy.js` | RNF0032 — Confirmação de senha |
-| `rnf0034-alterar-enderecos.cy.js` | RNF0034 — Alterar apenas endereços |
+São **48 arquivos e 62 cenários**, um arquivo por requisito, nomeados `rfXXXX-` ou
+`rnfXXXX-`. A lista completa — com o cenário, o objetivo e o requisito do DRS de cada
+um — está em [`docs/casos-de-teste.md`](docs/casos-de-teste.md).
 
-### Testes do fluxo de vendas — `cypress/e2e/vendas/`
+A suíte JUnit tem outros **129 testes**, que cobrem as regras em nível de Service:
 
-| Arquivo | Requisito |
-|---|---|
-| `rf0031-carrinho-multiplos-itens.cy.js` | RF0031, RF0032 — Carrinho |
-| `rn0031-estoque-insuficiente.cy.js` | RN0031 — Validação de estoque |
-| `rf0038-compra-dados-cadastrados.cy.js` | RF0033 a RF0038 — Compra completa |
-| `rf0035-novo-endereco-e-cartao.cy.js` | RF0035, RF0036 — Novos dados na compra |
-| `rn0034-multiplos-cartoes.cy.js` | RN0034 — Mínimo por cartão |
-| `rn0035-cupom-com-cartao.cy.js` | RN0035 — Exceção ao mínimo |
-| `rn0036-cupom-excedente.cy.js` | RN0036 — Cupom de troca do excedente |
-| `rn0038-compra-aprovada.cy.js` | RN0037, RN0038, RF0053 — Aprovação e baixa de estoque |
-| `rn0028-compra-reprovada.cy.js` | RN0028, RN0038 — Reprovação, estoque preservado |
-| `rf0039-despachar-pedido.cy.js` | RF0039, RN0039 — Despachar: APROVADA → EM TRANSPORTE |
-| `rf0040-confirmar-entrega.cy.js` | RF0040, RN0040 — Entregar: EM TRANSPORTE → ENTREGUE |
+```powershell
+.\mvnw.cmd test
+```
+
+### Ver o navegador durante a execução
+
+`npm run e2e:run` roda sem interface. Para acompanhar o navegador:
+
+```powershell
+npx cypress run --headed --browser chrome
+```
 
 ## Estrutura
 
@@ -151,3 +185,73 @@ src/main/resources/
 cypress/e2e/      testes automatizados de interface
 docs/             diagramas, roteiros e documentação
 ```
+
+## Deploy
+
+A aplicação é um JAR executável com servidor embutido (Tomcat) e banco em arquivo.
+Não precisa de servidor de aplicação nem de servidor de banco instalado.
+
+### 1. Gerar o pacote
+
+```powershell
+.\mvnw.cmd clean package -DskipTests
+```
+
+O resultado é `target/livraria-0.0.1-SNAPSHOT.jar`, com todas as dependências dentro.
+
+### 2. Preparar o servidor
+
+É preciso apenas o **JDK 21** (ou JRE 21). Copie para o servidor o JAR gerado — e nada
+mais: o `schema.sql` e o `data.sql` vão dentro dele e são executados automaticamente
+na primeira subida.
+
+### 3. Configurar as variáveis
+
+```powershell
+$env:ANTHROPIC_API_KEY = "sua-chave-aqui"
+```
+
+Sem a chave a aplicação sobe igual; apenas o chat responde com erro explicado. Para
+publicar sem depender de API paga, use `livraria.ia.principal=ollama` ou `falso`.
+
+### 4. Subir
+
+```powershell
+java -jar livraria-0.0.1-SNAPSHOT.jar --server.port=8080
+```
+
+A aplicação fica em `http://localhost:8080`. Para outra porta ou outro arquivo de
+banco, passe os parâmetros na linha de comando:
+
+```powershell
+java -jar livraria-0.0.1-SNAPSHOT.jar --server.port=9090 --spring.datasource.url=jdbc:sqlite:/var/dados/livraria.db
+```
+
+### 5. Persistência do banco — a parte que dá errado
+
+O SQLite é **um arquivo no disco**, criado por padrão no diretório de onde o JAR foi
+executado. Duas consequências que precisam ser tratadas:
+
+- **Em hospedagem com disco efêmero** (Render, Railway, Heroku e similares no plano
+  gratuito), o arquivo some a cada redeploy ou reinício, e com ele todos os pedidos,
+  clientes e o modelo treinado. Para publicar nessas plataformas, monte um **volume
+  persistente** e aponte `spring.datasource.url` para um caminho dentro dele.
+- **O backup é copiar o arquivo.** Com a aplicação parada, copiar o `.db` é um backup
+  completo e íntegro.
+
+### 6. Conferir que subiu
+
+| Verificação | Como |
+|---|---|
+| Aplicação no ar | abrir `http://SERVIDOR:8080` e ver o catálogo com 15 livros |
+| Banco populado | o catálogo listar livros; se vier vazio, o `data.sql` não rodou |
+| Área administrativa | trocar o perfil para Administrador na barra superior |
+| Gráfico | `/admin/analise`, período de 10/11/2025 a 15/03/2026 |
+| Chatbot | abrir o chat e conferir o provedor exibido no rodapé da resposta |
+
+### Teste de qualidade destas instruções
+
+O PDF da entrega exige que **uma pessoa que nunca viu o projeto** consiga subir o
+sistema apenas lendo este arquivo. Para validar, peça que alguém execute, nesta ordem
+e sem nenhuma ajuda sua: Pré-requisitos, Instalação, Executar a aplicação. Se a pessoa
+travar em algum passo, o passo precisa ser reescrito — não explicado verbalmente.
