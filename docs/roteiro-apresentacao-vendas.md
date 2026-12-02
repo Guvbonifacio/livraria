@@ -31,7 +31,7 @@ Livraria Estante do Saber · Gustavo Vinícius Bonifácio · 19/10/2026
 4. Depois do `rn0036`: mostrar na tabela `cupom` o **cupom de troca emitido** pelo excedente.
 5. Abrir o **`PagamentoService`** e mostrar a estrutura: cupons → verificação de cupom
    desnecessário → saldo restante → cartões → exceção da RN0035.
-6. **Declarar o DF001** antes que perguntem (seção 6).
+6. **Declarar o que ficou fora do escopo** antes que perguntem (seção 6).
 
 ---
 
@@ -42,7 +42,7 @@ Livraria Estante do Saber · Gustavo Vinícius Bonifácio · 19/10/2026
 | `rf0031-carrinho-multiplos-itens` | RF0031, RF0032 | Dois livros no carrinho, quantidade editável na adição e na visualização, totais recalculados |
 | `rn0031-estoque-insuficiente` | RN0031 | Recusa quantidade acima do estoque, tanto na adição quanto na alteração |
 | `rf0038-compra-dados-cadastrados` | RF0033, RF0034, RF0035, RF0036, RF0038 | Compra completa com endereço e cartão já cadastrados; pedido gravado com `EM PROCESSAMENTO` |
-| `rf0035-novo-endereco-e-cartao` | RF0035, RF0036, RN0023, RN0024, RN0025 | **Reprovado** — ver DF001 |
+| `rf0035-novo-endereco-e-cartao` | RF0035, RF0036, RN0023, RN0024, RN0025 | Endereço e cartão novos cadastrados durante a compra; cartão gravado e mascarado no pedido |
 | `rn0034-multiplos-cartoes` | RN0034 | Recusa R$ 9,99; aceita R$ 10,00 + R$ 37,00; dois pagamentos gravados |
 | `rn0035-cupom-com-cartao` | RN0035, RF0037 | Cupom de R$ 42 + cartão de R$ 5,00, abaixo do mínimo, aceito pela exceção |
 | `rn0036-cupom-excedente` | RN0036, RF0037 | R$ 55 em cupons para compra de R$ 47; emite cupom de troca de R$ 8,00 |
@@ -171,23 +171,29 @@ valor é demonstrativo e está declarado como risco R4 no Plano de Testes.
 
 ## 6. Declarar antes de perguntarem
 
-### DF001 — cadastro de cartão durante a compra
+### DF001 — cadastro de cartão durante a compra (resolvido)
 
-O `rf0035` **falha**. A tela de pagamento não oferece a opção de cadastrar um cartão novo
-durante a compra (RF0036). O cadastro de **endereço** novo no mesmo fluxo funciona — é a
-primeira metade do teste, que passa.
+O `rf0035` **falhava**: a tela de pagamento não oferecia a opção de cadastrar um cartão
+novo durante a compra (RF0036). O cadastro de **endereço** novo no mesmo fluxo sempre
+funcionou — era a primeira metade do teste, que passava.
 
 Severidade Alta, registrado no Plano de Testes, correção prevista para 23/10.
+**Corrigido em 20/10/2026**, commit `697a77d`, três dias antes do prazo.
 
-**Como apresentar:** rodar o teste, deixar falhar, e mostrar a linha que falha:
+O seletor `usar-novo-cartao` existe em `checkout-pagamento.html` e o teste passa **sem ter
+sido alterado**: continua exercitando a mesma linha que detectava a ausência, e ainda
+verifica o cartão mascarado gravado no pagamento.
 
 ```js
-// Contrato da funcionalidade ainda pendente.
 cy.get('[data-cy="usar-novo-cartao"]').check();
 ```
 
-E dizer: *"o teste detecta a ausência da funcionalidade — é exatamente para isso que
-ele existe."* Esconder daria uma suíte verde e falsa.
+**Como apresentar:** se perguntarem pelo DF001, a história joga a favor. O teste foi
+escrito contra o contrato da funcionalidade antes de ela existir, falhou enquanto ela não
+existia, e passou a passar quando ela foi implementada — sem que a asserção fosse
+relaxada. É o ciclo de teste funcionando. Ter escondido a falha na época daria uma suíte
+verde e falsa.
+
 
 ### Fora do escopo desta entrega
 

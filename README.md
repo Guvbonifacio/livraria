@@ -127,7 +127,7 @@ Para recomeçar do zero, apague o `e2e.db` antes de subir a aplicação.
 | `rf0031-carrinho-multiplos-itens.cy.js` | RF0031, RF0032 — Carrinho |
 | `rn0031-estoque-insuficiente.cy.js` | RN0031 — Validação de estoque |
 | `rf0038-compra-dados-cadastrados.cy.js` | RF0033 a RF0038 — Compra completa |
-| `rf0035-novo-endereco-e-cartao.cy.js` | RF0035, RF0036 — Novos dados na compra *(reprovado: DF001)* |
+| `rf0035-novo-endereco-e-cartao.cy.js` | RF0035, RF0036 — Novos dados na compra |
 | `rn0034-multiplos-cartoes.cy.js` | RN0034 — Mínimo por cartão |
 | `rn0035-cupom-com-cartao.cy.js` | RN0035 — Exceção ao mínimo |
 | `rn0036-cupom-excedente.cy.js` | RN0036 — Cupom de troca do excedente |

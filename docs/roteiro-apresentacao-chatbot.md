@@ -41,7 +41,7 @@ Ordem obrigatória se o banco for recriado:
 1. `npm run app`
 2. Trocar o perfil para **Administrador** no menu superior e clicar **Aplicar**
 3. Abrir **`/admin/recomendacao`** e clicar **Treinar nova versão**
-4. Confirmar que a linha aparece como **Vigente** com **80 amostras**
+4. Confirmar que a linha aparece como **Vigente** com **84 amostras**
 
 Deixe o banco já treinado na véspera e **guarde uma cópia do `livraria.db`**.
 É a sua restauração de um segundo se a massa for alterada durante os testes.
@@ -64,7 +64,7 @@ começar.
 - [ ] `java -version` responde 21
 - [ ] Emissor do certificado é `Google Trust Services`
 - [ ] `npm run app` subiu, sem `ERROR` nem `WARN` no boot
-- [ ] Modelo treinado, **Vigente**, 80 amostras
+- [ ] Modelo treinado, **Vigente**, 84 amostras
 - [ ] Cópia de segurança do `livraria.db` treinado, fora da pasta do projeto
 - [ ] Ollama no ar (`ollama list` mostra `qwen2.5:7b`) — é a rede de segurança
 - [ ] Duas ou três perguntas livres já testadas no chat, com `parada=FIM` no log
@@ -134,22 +134,34 @@ Valores da versão treinada em 19/11 sobre a massa atual:
 
 | Medida | Valor | Como defender |
 |---|---|---|
-| Amostras | **80** | os 20 clientes de perfil `CLIENTE` × 4 categorias — mais amostras que os 11 parâmetros |
-| Perda inicial | **0,6931** | é exatamente `ln 2`: o que se espera de um modelo que começa chutando 0,5 |
-| Perda final | **0,0641** | a otimização convergiu |
-| Brier (validação) | **0,0630** | contra **0,25** de um modelo que chuta 0,5 |
+| Amostras | **84** | os 21 clientes de perfil `CLIENTE` × 4 categorias — mais amostras que os 11 parâmetros |
+| Perda inicial | **0,693147** | é exatamente `ln 2`: o que se espera de um modelo que começa chutando 0,5 |
+| Perda final | **0,055784** | a otimização convergiu |
+| Brier (validação) | **0,060369** | contra **0,25** de um modelo que chuta 0,5 |
 
-**De onde saem exatamente 80.** A extração é um `CROSS JOIN` de cliente com
-categoria, filtrado por `WHERE cl.perfil = 'CLIENTE'`: 20 clientes × 4
-categorias. O "Administrador Demonstração" fica de fora pelo perfil, e os 21
-registros da tabela viram 20. Não é exigido que o cliente tenha eventos — quem
+**De onde saem exatamente 84.** A extração é um `CROSS JOIN` de cliente com
+categoria, filtrado por `WHERE cl.perfil = 'CLIENTE'`: 21 clientes × 4
+categorias. O "Administrador Demonstração" fica de fora pelo perfil, e os 22
+registros da tabela viram 21. Não é exigido que o cliente tenha eventos — quem
 não tem entra com features zeradas e rótulo 0, que é precisamente o que a
 limitação 7.1 declara.
 
+**O número não é constante do projeto.** É `clientes de perfil CLIENTE × categorias`
+no instante do treino. Numa base recém-criada pelo `data.sql` são 20 clientes, ou
+seja 80 amostras; a 21ª é o cliente cadastrado ao preparar a demonstração. Cadastrar
+mais clientes e treinar de novo muda o número — por isso **não se treina durante a
+gravação**.
+
 **O número que importa é o Brier.** A perda de treino cair só prova convergência
 naquela massa; a métrica de validação é calculada na terceira janela, que
-**nunca ajusta os pesos**. Ela estar próxima da perda de treino (0,063 contra
-0,064) é o sinal de que o modelo não decorou.
+**nunca ajusta os pesos**.
+
+**Cuidado ao comparar os dois números.** A perda é *log loss*, o Brier é erro quadrático
+médio, e cada um é medido numa janela diferente — não são a mesma escala e não formam um
+"antes e depois". O que se pode afirmar é mais modesto: o Brier (0,060369) está na mesma
+ordem de grandeza da perda final (0,055784) e muito abaixo de **0,25**, que é o Brier de
+um modelo que chuta 0,5. O desempenho fora da janela de treino não desaba — é isso, e só
+isso, que o par de números sustenta.
 
 ### 4.3 As três janelas, e por que existem
 
@@ -294,7 +306,7 @@ parâmetros de normalização ficam gravados em `modelo_recomendacao`,
 recebe a lista de livros já ordenada.
 
 **"Por que regressão logística e não uma rede neural?"**
-Com 80 amostras e 11 parâmetros, modelo maior decora. E os coeficientes são
+Com 84 amostras e 11 parâmetros, modelo maior decora. E os coeficientes são
 interpretáveis: dá para abrir a tela e explicar o que cada um significa, que é
 o que uma arguição exige.
 
@@ -359,9 +371,9 @@ também no Service.
 
 | | |
 |---|---|
-| JUnit | 117 testes, 0 falhas |
-| Cypress | 60 de 60 specs |
-| Specs de chatbot | 4, em `cypress/e2e/chatbot/` |
-| Modelo | 80 amostras · 0,6931 → 0,0641 · Brier 0,0630 |
+| JUnit | 129 testes, 0 falhas |
+| Cypress | 48 specs, 62 testes, 0 falhas |
+| Specs de chatbot | 5, em `cypress/e2e/chatbot/` |
+| Modelo | 84 amostras · 0,693147 → 0,055784 · Brier 0,060369 |
 | Provedor | `claude-opus-5-5`, confirmado no log como `IA atendida provedor=CLAUDE` |
 | Reserva | Ollama `qwen2.5:7b`, exercitada e funcional |

@@ -18,7 +18,7 @@ Plano de Testes (18/10).
 **Implementado e testado:** CRUD de cliente completo, carrinho, endereço, frete,
 pagamento com múltiplos cartões e cupons, finalização do pedido, validação do
 pagamento com operadora simulada, `APROVADA`/`REPROVADA` e baixa de estoque.
-21 arquivos Cypress (20 aprovados, 1 reprovado: DF001) e 24 testes JUnit.
+48 arquivos Cypress (62 testes, todos aprovados) e 129 testes JUnit.
 
 **Área administrativa:** `AdminController` já usa o repositório real. Sobraram
 7 chamadas a `DadosFalsos`, em `PedidoController` e `CupomController` — telas do
@@ -111,8 +111,8 @@ Então são dois ajustes distintos:
 
 ## 6. Pendências antigas (≈7 h)
 
-- [ ] **DF001** — cadastro de cartão novo durante a compra (`RF0036`); o teste
-      `rf0035` falha hoje por causa disso
+- [x] **DF001** — cadastro de cartão novo durante a compra (`RF0036`); corrigido em
+      20/10/2026, commit `697a77d`; o teste `rf0035` passa
 - [ ] Cliente consulta pedidos, status e cupons de troca disponíveis
 - [ ] `RN0021` / `RN0022` — exigir ao menos um endereço de cobrança e um de entrega
 - [ ] `RN0026` — telefone composto de tipo, DDD e número
@@ -205,7 +205,7 @@ comportamento dependente de relógio.
 | **Total** | **≈56 h** |
 
 **Ordem obrigatória:** 0 → 1 → 2 → 3 → 5 → 7. A etapa 4 é independente e pode ser feita
-em paralelo ou adiada. A etapa 6 pode ser adiada, mas o DF001 reprova um teste que já
+em paralelo ou adiada. A etapa 6 pode ser adiada, mas o DF001 reprovava um teste que já
 existe. A etapa 8 pode ser feita em qualquer momento.
 
 **Se o prazo for curto**, a ordem que entrega mais cenários por hora é
