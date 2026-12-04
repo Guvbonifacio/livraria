@@ -1467,6 +1467,22 @@ module.exports = defineConfig({
         }
       });
 
+      // Posiciona a janela do navegador num monitor especifico.
+      // Sem isso o Electron abre sempre no monitor principal.
+      // A posicao vem de variavel de ambiente para nao fixar no repositorio
+      // o arranjo de telas de uma maquina so.
+      on('before:browser:launch', (browser, launchOptions) => {
+        const x = Number(process.env.CYPRESS_MONITOR_X);
+        const y = Number(process.env.CYPRESS_MONITOR_Y || 0);
+
+        if (browser.name === 'electron' && Number.isFinite(x)) {
+          launchOptions.preferences.x = x;
+          launchOptions.preferences.y = y;
+        }
+
+        return launchOptions;
+      });
+
       return config;
     }
   }

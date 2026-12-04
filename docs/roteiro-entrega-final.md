@@ -3,11 +3,30 @@
 Baseado no `ENTREGA_FINAL.pdf`, seções 4 a 10. A ordem abaixo é a do PDF e não deve
 ser trocada: ela é o critério de correção.
 
-**Regra que o PDF impõe:** *"Não corte o vídeo no meio da operação manual."* As
-Partes 2, 3 e 4 são uma única tomada contínua, do cadastro do cliente até a segunda
-compra com o cupom de troca. As Partes 1, 5 e 6 podem ser gravadas à parte.
+**Regra que o PDF impõe:** *"Não corte o vídeo no meio da operação manual: o roteiro
+deve mostrar a sequência real, do cadastro do cliente até a compra com o cupom de
+troca."* A frase define o trecho: **as Partes 2 e 3 são uma única tomada contínua**,
+do cadastro até a segunda compra com o cupom. A Parte 4 (gráfico e chat) é a seção 7
+do PDF e fica fora desse intervalo.
 
-**Duração estimada:** 55 a 65 minutos.
+A regra é sobre honestidade, não sobre o arquivo: proíbe editar passos para fora,
+pular etapas ou esconder falhas. Não proíbe parar a gravação entre as partes nem
+juntá-las no editor.
+
+**São cinco tomadas**, e só uma é longa:
+
+| Parte | Tomada | Duração aproximada |
+|---|---|---|
+| 1 — Apresentação e PPT | separada | 8 a 10 min |
+| **2 e 3 — Cadastro → compra → status → troca → 2ª compra** | **contínua** | **20 a 25 min** |
+| 4 — Gráfico e chat | separada | 8 min |
+| 5 — Testes automatizados | separada | 10 a 15 min |
+| 6 — Explicação do código | separada | 30 min (10 por seção) |
+
+**Duração estimada:** 70 a 80 minutos no total.
+
+> Se errar no meio da tomada 2–3, refaça-a inteira. Ensaie uma vez antes de valer,
+> principalmente a distribuição do pagamento, que é onde se erra digitando.
 
 ---
 
@@ -64,7 +83,8 @@ Seis blocos, na ordem da seção 3 do PDF:
 
 ## Parte 2 — Operação manual: cliente e primeira compra
 
-> **A tomada contínua começa aqui.** Não pare a gravação até o fim da Parte 4.
+> **A tomada contínua começa aqui.** Não pare a gravação até o fim da Parte 3 —
+> a segunda compra paga com o cupom de troca.
 
 ### 2.1 Cadastro do cliente
 
@@ -205,6 +225,11 @@ cartão — e que R$ 21,90 passa no mínimo da RN0034.
 
 ---
 
+> **Fim da tomada contínua.** Aqui termina o trecho que o PDF manda não cortar —
+> do cadastro até a compra com o cupom de troca. Pode parar a gravação.
+
+---
+
 ## Parte 4 — Gráfico de análise e chat
 
 ### 4.1 Gráfico
@@ -272,20 +297,26 @@ para provar que a proteção não é lista de frases decoradas):
 
 ## Parte 5 — Execução dos testes automatizados
 
-> ⚠ **Use `--headed`.** O `npm run e2e:run` é headless e o PDF §8.2 exige navegador
-> visível. O comando certo mostra o navegador **e** imprime a tabela final com o
-> resultado de cada spec.
+> ⚠ **Use `--headed` e não passe `--browser`.** O `npm run e2e:run` é headless e o
+> PDF §8.2 exige navegador visível. Sem `--browser`, o Cypress usa o **Electron** que
+> ele mesmo distribui — um Chromium completo, que abre janela e não depende de
+> navegador instalado na máquina.
+>
+> **Não use `--browser edge`.** O Edge 158 é incompatível com o Cypress 16.1: a
+> conexão CDP quebra com `* is not a valid URL` antes do primeiro teste rodar. O
+> `--browser chrome` também não serve: o Chrome não está instalado nesta máquina
+> (`npx cypress info` detecta só o Edge).
 
 Com a aplicação de teste no ar (`npm run app:test`, porta 8081):
 
 ```
-npx cypress run --headed --browser chrome
+npx cypress run --headed
 ```
 
-**Antes de gravar**, faça um ensaio com um spec só, para confirmar que abre:
+**Antes de gravar**, faça um ensaio com um spec só, para confirmar que a janela abre:
 
 ```
-npx cypress run --headed --browser chrome --spec "cypress/e2e/vendas/rn0034-multiplos-cartoes.cy.js"
+npx cypress run --headed --spec "cypress/e2e/vendas/rn0034-multiplos-cartoes.cy.js"
 ```
 
 **Mostre, na ordem que o PDF pede:**
@@ -303,6 +334,13 @@ npx cypress run --headed --browser chrome --spec "cypress/e2e/vendas/rn0034-mult
 > depende de API paga: o provedor de IA nos testes é um dublê, e o spec falha de
 > propósito se detectar que o servidor poderia chamar a API real."
 
+**Se perguntarem qual navegador é esse:**
+
+> "É o Electron, o Chromium que o próprio Cypress distribui. Rodar nele garante que a
+> suíte executa em qualquer máquina, sem depender de navegador instalado. O Edge desta
+> máquina está na versão 158 e não conecta com o Cypress 16.1 — em vez de esconder,
+> registrei a incompatibilidade."
+
 Se algum cenário falhar, **não corte**: explique a causa e o que faltaria para corrigir.
 
 ---
@@ -315,15 +353,22 @@ responda em voz alta **o que aconteceria se ela fosse removida**.
 
 ### 6.1 Fluxo de venda, do frontend ao banco
 
+> **Roteiro de fala em [`roteiro-codigo.md`](roteiro-codigo.md)** — as três seções
+> (9.1, 9.2 e 9.3), com linha de código, o que mostrar e o que dizer. Versão longa, com
+> mais detalhe e mais perguntas prováveis, em
+> [`roteiro-codigo-detalhado.md`](roteiro-codigo-detalhado.md). A tabela abaixo é só o
+> mapa.
+
 | Etapa | Onde | O que dizer |
 |---|---|---|
-| Frontend | `templates/checkout-pagamento.html` | Formulário HTML, `POST /checkout/pagamento`, campos: valores por cartão e cupons marcados |
+| Frontend | `templates/checkout-pagamento.html` | Formulário HTML, `POST /carrinho/checkout/pagamento`. Vão só cartões e cupons: itens, quantidades e endereço já estão na sessão (`@SessionScope`) |
 | Controller | `CompraController.validarPagamento` | Recebe, converte e **não valida**. Só encaminha |
 | Regras | `PagamentoService.preparar` | RN0034 (mínimo R$ 10,00), RN0035 (exceção), RN0036 (cupom desnecessário e excedente), soma e total |
 | Orquestração | `FinalizacaoCheckoutService.finalizar` → `PedidoService.finalizar` | `@Transactional`: ou grava tudo, ou nada |
-| Persistência | `PedidoRepository`, `EstoquePedidoService`, `EstoqueRepository.baixar` | SQL puro em `JdbcTemplate`. A baixa decrementa o lote mais antigo |
-| Log | `AuditoriaService.registrar` | RNF0012, **depois** do INSERT: o `registro_id` só existe depois |
-| Retorno | `ConfirmacaoPedidoController` | Número do pedido de volta à tela |
+| Persistência | `PedidoRepository.salvarPedido` / `salvarItem` / `salvarPagamento` / `consumirTroca`, e `ReservaCarrinhoService.vincular` | SQL puro em `JdbcTemplate`. **A finalização não baixa estoque** — só reserva |
+| Baixa de estoque | `ProcessamentoPedidoService` → `EstoquePedidoService.baixar` → `EstoqueRepository.baixar` | Acontece **na aprovação do pagamento** (RF0053 / RN0028), não na compra. Decrementa o lote mais antigo |
+| Log | `PedidoService.log` (privado) → `LogRepository.registrar` | RNF0012, **depois** do INSERT: o `registro_id` só existe depois. O `AuditoriaService` é usado nas trocas, no estoque e no chat — não aqui |
+| Retorno | `ConfirmacaoPedidoController` | Número do pedido de volta à tela, via *Post/Redirect/Get* |
 
 **A frase que amarra tudo:**
 
